@@ -152,6 +152,7 @@ module Gem
         }.freeze
 
         def run
+          @template_root = Dir.pwd
           in_dirs do
             scaffold    if opts[:scaffold]
             init_git    if opts[:github] || opts[:git]
@@ -175,18 +176,18 @@ module Gem
           end
 
           def files
-            files = Files::Templates.new(FILES, opts[:templates], data).all
+            files = Files::Templates.new(FILES, opts[:templates], data, @template_root).all
             files << executable if opts[:bin]
             files << license if opts[:license]
             files.compact
           end
 
           def executable
-            Files::Templates.executable("bin/#{gem.name}")
+            Files::Templates.executable("bin/#{gem.name}", @template_root)
           end
 
           def license
-            file = Files::Templates.license(opts[:license], data)
+            file = Files::Templates.license(opts[:license], data, @template_root)
             warn :unknown_license, opts[:license] unless file
             file
           end
