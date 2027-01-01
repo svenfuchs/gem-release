@@ -33,6 +33,26 @@ describe Gem::Release::Cmds::Bootstrap do
     it { expect(File.read('.gitignore')).to eq 'exists' }
   end
 
+  describe 'given a gem name and templates in the invoking directory' do
+    let(:args) { ['foo'] }
+    file './.gem-release/default/gemspec', 'custom gemspec'
+    file './.gem-release/default/extra.txt', 'extra'
+    file '~/.gem-release/default/extra.txt', 'global'
+    run_cmd
+
+    it { should have_file 'foo/foo.gemspec', 'custom gemspec' }
+    it { should have_file 'foo/extra.txt', 'extra' }
+  end
+
+  describe 'given templates in both the target and invoking directories' do
+    let(:args) { ['foo'] }
+    file './.gem-release/default/extra.txt', 'parent'
+    file './foo/.gem-release/default/extra.txt', 'target'
+    run_cmd
+
+    it { should have_file 'foo/extra.txt', 'target' }
+  end
+
   describe 'given two gem names' do
     let(:args) { ['foo', 'bar'] }
     run_cmd

@@ -1,7 +1,7 @@
 module Gem
   module Release
     module Files
-      class Templates < Struct.new(:files, :groups, :data)
+      class Templates < Struct.new(:files, :groups, :data, :root)
         BUILTIN = [
           ['./.gem-release/%s'],
           ['~/.gem-release/%s'],
@@ -26,14 +26,14 @@ module Gem
           ['../../templates/licenses', __FILE__],
         ]
 
-        def self.executable(target)
-          file = Templates.new([".*"], [], {}).executable
+        def self.executable(target, root = nil)
+          file = Templates.new([".*"], [], {}, root).executable
           file.target = target if file
           file
         end
 
-        def self.license(name, data)
-          file = Templates.new(["#{name}{,.*}"], [], data).license
+        def self.license(name, data, root = nil)
+          file = Templates.new(["#{name}{,.*}"], [], data, root).license
           file.target = "LICENSE#{File.extname(file.target)}" if file
           file
         end
@@ -64,6 +64,10 @@ module Gem
         end
 
         def templates_for(sources, files = nil, opts = {})
+          # Keep target-local templates first, then try the directory where bootstrap started.
+          if root && root != Dir.pwd
+            sources = sources.dup.insert(1, [sources.first.first, root])
+          end
           all = Group.new(groups, data, sources, files).all
           all.map { |source, target| Template.new(source, target, data, opts) }
         end
